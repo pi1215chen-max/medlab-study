@@ -93,8 +93,10 @@ nav a{align-self:stretch}.hero .art{right:0;object-position:right bottom}.hero p
 @media(max-width:365px){.hero .art{right:-20%}.hero p{font-size:.75rem}}
 
 .c4{--color:#a86619;--pale:#ffefd5}.c4 .tag{background:var(--pale);color:#934e0a}
-.card.c4{grid-column:1/-1}.hist-menu{margin:24px 0 16px}.hist-menu .tabs a{font-size:.94rem;line-height:1.65;padding:6px 17px;border-radius:8px;font-weight:600}
+.hist-menu{margin:24px 0 16px}.hist-menu .tabs a{font-size:.94rem;line-height:1.65;padding:6px 17px;border-radius:8px;font-weight:600}
 .review-tabs{width:fit-content;margin-bottom:18px}.draw button{flex:1}.draw{gap:10px}
-@media(min-width:781px){.card.c4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 76px;align-items:center}.card.c4 .row{grid-row:span 2}.card.c4 .prog{margin:0;align-self:end}.card.c4 .track{align-self:start}.card.c4 .tag{margin-left:0;align-self:center}}
-@media(max-width:560px){.hist-menu .tabs a{font-size:.88rem;padding:5px 11px}.hist-menu small{font-size:.79rem}.hist-menu{margin:16px 0}.paper:has(.row){align-items:start;flex-direction:column}.paper .row{width:100%;justify-content:flex-end}.paper .row button.secondary{padding-inline:18px}.draw button{padding:8px 6px}.line.section{flex-wrap:wrap}.card.c4 .meta{font-size:.78rem}.course.c4 .primary svg{display:none}}
-@media(max-width:380px){.line.section .tabs,.review-tabs,.review-tabs .tabs{width:100%}.tabs button{flex:1}.hist-menu{flex-wrap:wrap}.hist-menu .tabs a{padding:5px 8px}.course.c4 h2{font-size:1rem}}
+@media(max-width:560px){.hist-menu .tabs a{font-size:.88rem;padding:5px 11px}.hist-menu small{font-size:.79rem}.hist-menu{margin:16px 0}.paper:has(.row){align-items:start;flex-direction:column}.paper .row{width:100%;justify-content:flex-end}.paper .row button.secondary{padding-inline:18px}.draw button{padding:8px 6px}.line.section{flex-wrap:wrap}.card.c4 .meta{font-size:.78rem}.course:is(.c4,.c5) .primary svg{display:none}}
+@media(max-width:380px){.line.section .tabs,.review-tabs,.review-tabs .tabs{width:100%}.tabs button{flex:1}.hist-menu{flex-wrap:wrap}.hist-menu .tabs a{padding:5px 8px}.course:is(.c4,.c5) h2{font-size:1rem}}
+.c5{--color:#b04666;--pale:#fde6ef}.c5 .tag{background:var(--pale);color:#963050}
+@media(max-width:900px){.card:is(.c4,.c5) .row{gap:9px}.card:is(.c4,.c5) h3{font-size:1.04rem}}
+@media(max-width:420px){.card:is(.c4,.c5){padding-inline:14px}.card:is(.c4,.c5) .badge{height:44px;width:44px;border-radius:13px}.card:is(.c4,.c5) h3{font-size:1rem}.course.c5 .meta{font-size:.78rem}}

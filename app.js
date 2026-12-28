@@ -19,6 +19,7 @@ const art={
  c1:'m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM12 15V8m-3.5 3.5h7',
  c2:'M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 12h8m-8 5h6',
  c4:'M2 8 12 3l10 5v1H2zM5 12v6m4.7-6v6m4.6-6v6m4.7-6v6M3 18h18M2 21h20',
+ c5:'M3 4q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 5v15M6 8l3 .5M6 12l3 .5M15 8.5l3-.5M15 12.5l3-.5',
  c3:'M12 21C-5 11 4-2 12 6c8-8 17 5 0 15ZM3 12h5l2-3 3 6 2-3h6'
 }
 const icon=(k,n=20)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${art[k]}"/></svg>`
@@ -48,7 +49,7 @@ function top(){
  $('#bar').innerHTML=`<a class="brand" href="#home"><i>${icon('logo',25)}</i>检验习题室</a><nav>${Object.entries(labels).map(([k,n])=>`<a class="${(labels[page]?page:'home')===k?'active':''}" href="#${k}">${icon(k,19)}${n}</a>`).join('')}</nav><div class="tools">${btn(icon('search',18)+'<span>搜索题目</span><kbd>Ctrl K</kbd>','search','search','aria-label="搜索题目"')}${btn(icon(db.dark?'sun':'moon',21),'theme','plain','aria-label="切换明暗模式"')}</div>`
 }
 function unfinished(){return Object.entries(db.sessions).filter(([id,s])=>s.ids.every(k=>qs[k])&&Object.keys(s.answers).length<s.ids.length).sort((a,b)=>b[1].time-a[1].time)[0]?.[0]}
-const courseGroup=ci=>ci===4?3:ci===3?2:1
+const courseGroup=ci=>ci>=4?3:ci===3?2:1
 const categories=['全部','专业课','基础课','公共课']
 const groupTabs=(action,value)=>`<div class="tabs">${categories.map((t,i)=>btn(t,action+' '+i,i===value?'selected':'','aria-pressed="'+(i===value)+'"')).join('')}</div>`
 function home(){
@@ -71,7 +72,9 @@ function course(c){
  chooser+c.sets.filter(s=>!hist||(s.id==='hist11')===stage).map(s=>{
  let count=Object.keys(db.sessions[s.id]?.answers||{}).length,total=s.ids.length
  const group=hist||src===s.source?'':`<h3 class="section">${h(s.source)}</h3>`;src=s.source
- return group+`<div class="line panel paper"><div><strong>${h(s.title)}</strong><div class="meta">${hist?stage?'40 单选 · 20 多选':'20 单选 · 10 多选':total+' 题'}　已答 ${count} 题</div></div><div class="row">${count?btn('重练','reset '+s.id,'plain'):''}${btn(count===total?'查看结果':count?'继续练习':'开始练习','set '+s.id)}</div></div>`
+ const singles=s.questions.filter(q=>!q.multi).length
+ const detail=s.questions[0].points?`${singles} 单选 · ${total-singles} 多选`:total+' 题'
+ return group+`<div class="line panel paper"><div><strong>${h(s.title)}</strong><div class="meta">${detail}　已答 ${count} 题</div></div><div class="row">${count?btn('重练','reset '+s.id,'plain'):''}${btn(count===total?'查看结果':count?'继续练习':'开始练习','set '+s.id)}</div></div>`
  }).join('')
 }
 const active=()=>qs[session.ids[session.i]]
@@ -91,7 +94,7 @@ function quiz(){
  <div class="why"><strong>${icon('bulb')}答案解析</strong><p>${h(e)}</p>${refs?`<details><summary>本套参考资料</summary>${refs}</details>`:''}</div>`:''
  const last=idx===n-1
  return crumb(session.title,session.back||'course/'+s.ci+(s.id==='hist11'?'/stage':''),session.back?(labels[session.back]||'课程题库'):c.name)+`<div class="layout">
- <article class="panel test"><div class="line"><div class="row"><b class="type">${multi?'多选题':o.length===2&&o.includes('正确')?'判断题':'单选题'}</b><b>${idx+1} <small>/ ${n}</small></b>${sets[part]?.ci===4?`<small>${qs[id].points} 分</small>`:''}</div>${star}</div>
+ <article class="panel test"><div class="line"><div class="row"><b class="type">${multi?'多选题':o.length===2&&o.includes('正确')?'判断题':'单选题'}</b><b>${idx+1} <small>/ ${n}</small></b>${sets[part]&&qs[id].points?`<small>${qs[id].points} 分</small>`:''}</div>${star}</div>
  ${session.back?`<div class="meta">${c.name} · ${h(s.title)} · 第 ${i+1} 题</div>`:''}
  <h2>${h(q)}</h2>${img?`<button class="picture" data-do="img" aria-label="放大题图"><img src="${img}" alt="心电图，点击放大"></button>`:''}
  ${multi&&!ready?'<p class="hint">选出所有符合题意的选项，再提交答案。</p>':''}
@@ -105,7 +108,7 @@ function quiz(){
 }
 function result(){
  const total=session.ids.length,right=session.ids.filter(id=>qs[id].a===session.answers[id]).length
- const paper=sets[part], scored=paper?.ci===4
+ const paper=sets[part], scored=paper?.questions.every(q=>q.points>0)
  const points=scored?session.ids.reduce((a,id)=>a+(qs[id].a===session.answers[id]?qs[id].points:0),0):0
  return (paper?crumb(session.title,'course/'+paper.ci+(part==='hist11'?'/stage':''),BANK[paper.ci].name):crumb(session.title))+`<section class="panel results"><h2>本次练习完成</h2><h1>${scored?points+' 分':rate(right,total)}</h1><p>${scored?'正确率 '+rate(right,total)+'　':''}答对 ${right} 题　答错 ${total-right} 题</p><div class="row">${total!==right?btn('重练错题','mistakes','primary'):''}${btn('再练一次','again')}${btn('返回题库','home')}</div>${answerGrid()}</section>`
 }
@@ -168,7 +171,7 @@ function jump(i){
  if(i<0||i>=session.ids.length)return
  session.i=i;save();go('quiz/'+part)
 }
-const poolFor=v=>v==='all'?ids:v==='med'?ids.filter(id=>qs[id].s.ci!==4):BANK[v].ids
+const poolFor=v=>v==='all'?ids:v==='med'?ids.filter(id=>courseGroup(qs[id].s.ci)!==3):BANK[v].ids
 const poolName=v=>v==='all'?'全部课程':v==='med'?'医学课程':BANK[v].name
 function act(cmd){
  const [op,v,w]=cmd.split(' '),s=sets[v]
@@ -179,7 +182,7 @@ function act(cmd){
  case 'theme':db.dark=!db.dark;save();top();break
  case 'close':pop.close();break
  case 'random':{
-  const pools=v==='all'?['med','4','all']:[v]
+  const pools=v==='all'?['med',...BANK.filter(c=>courseGroup(c.ci)===3).map(c=>c.ci),'all']:[v]
   show('<h3>随机练习</h3>'+pools.map(key=>{
    const n=poolFor(key).length
    return `<p>${poolName(key)} · ${n} 道题</p><div class="row draw">${[10,20,50].filter(k=>k<=n).map(k=>btn(k+' 题','draw '+key+' '+k)).join('')}</div>`
