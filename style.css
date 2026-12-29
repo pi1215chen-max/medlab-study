@@ -100,3 +100,24 @@ nav a{align-self:stretch}.hero .art{right:0;object-position:right bottom}.hero p
 .c5{--color:#b04666;--pale:#fde6ef}.c5 .tag{background:var(--pale);color:#963050}
 @media(max-width:900px){.card:is(.c4,.c5) .row{gap:9px}.card:is(.c4,.c5) h3{font-size:1.04rem}}
 @media(max-width:420px){.card:is(.c4,.c5){padding-inline:14px}.card:is(.c4,.c5) .badge{height:44px;width:44px;border-radius:13px}.card:is(.c4,.c5) h3{font-size:1rem}.course.c5 .meta{font-size:.78rem}}
+
+.clinical-menu,.scope,.clinical-tabs,.clinical-tabs a,.scope a,.chap-top,.written label{display:flex;align-items:center}
+.clinical-menu{justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:24px}
+.clinical-tabs a{padding:6px 19px;font-size:.95rem;font-weight:600;border-radius:8px;line-height:1.65}
+.scope{gap:18px;font-size:.93rem;color:var(--muted)}
+.scope a{padding:6px 0;border-bottom:2px solid transparent}.scope a.selected{font-weight:650;color:var(--main);border-color:var(--main)}
+.clinical-info,.summary span{font-size:.9rem;color:var(--muted)}.clinical-info{margin:16px 0 20px;line-height:1.7}
+.summary{margin:19px 0 14px}.clinical-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.chap{padding:20px 24px 18px;--color:var(--main);display:flex;flex-direction:column}
+.chap-top{gap:12px;font-size:1.12rem}.chap-num{display:inline-block;flex:none;background:var(--tint);color:var(--hot);font-size:.86rem;font-weight:650;line-height:1.5;padding:4px 8px;border-radius:8px}
+.chap>.meta{margin:7px 0 12px}.chap .line{margin-top:auto}.chap .row{gap:8px}.chap .row button:not(.plain){padding:8px 16px;font-size:.92rem;min-height:38px}.chap .track{margin-top:12px;height:5px}
+.qsource{margin-top:12px;overflow-wrap:anywhere}.vignette,.written,.my-note,.model{line-height:1.8;overflow-wrap:anywhere}
+.vignette{margin:18px 0 14px;padding:14px 17px;background:var(--soft);border-left:3px solid var(--main);border-radius:0 10px 10px 0}
+.vignette b{display:block;font-size:.9rem;color:var(--main);margin-bottom:4px}
+.written label{justify-content:space-between;font-weight:600}
+.written textarea{display:block;resize:vertical;box-sizing:border-box;width:100%;min-height:130px;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--bg);font:inherit;line-height:1.65;padding:12px 14px;margin:8px 0 14px}
+.model,.my-note{padding:14px 17px;border-radius:12px;background:var(--soft);margin:14px 0}
+.model{background:var(--tint)}.model strong{color:var(--hot)}.case-key p{white-space:pre-wrap;margin:5px 0 0}.case-key .hint{margin:10px 0}.assess button{flex:1}
+.case-key .feedback{font-size:.96rem;font-weight:600}.clinical-menu+.clinical-info+.clinical-list{margin-top:0}
+@media(max-width:740px){.clinical-list{grid-template-columns:1fr;gap:12px}.clinical-menu{margin-top:18px}.clinical-tabs,.scope{width:100%}.scope{justify-content:space-around;gap:3px}.scope a{padding:6px 7px}.clinical-tabs a{justify-content:center;flex:1;padding:6px 4px;font-size:.94rem;white-space:nowrap}.clinical-info{font-size:.85rem;margin:12px 0 15px}.clinical-menu>.secondary{width:100%;min-height:36px;padding:7px}.chap{padding:15px 17px}.chap-top{font-size:1.02rem;gap:9px}.chap>.meta{margin:6px 0}.vignette{padding:12px 14px;line-height:1.7}.written .primary{width:100%}.course.c3 .primary svg{display:none}.test .row{gap:9px}}
+@media(max-width:375px){.clinical-tabs a{font-size:.87rem}.scope{font-size:.85rem}.course.c3 h2{font-size:1rem}.course.c3 .meta{font-size:.78rem}.test .line>.row{gap:5px}.assess button{padding:8px}.chap .row button:not(.plain){padding-inline:11px}}
