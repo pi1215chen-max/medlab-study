@@ -121,3 +121,8 @@ nav a{align-self:stretch}.hero .art{right:0;object-position:right bottom}.hero p
 .case-key .feedback{font-size:.96rem;font-weight:600}.clinical-menu+.clinical-info+.clinical-list{margin-top:0}
 @media(max-width:740px){.clinical-list{grid-template-columns:1fr;gap:12px}.clinical-menu{margin-top:18px}.clinical-tabs,.scope{width:100%}.scope{justify-content:space-around;gap:3px}.scope a{padding:6px 7px}.clinical-tabs a{justify-content:center;flex:1;padding:6px 4px;font-size:.94rem;white-space:nowrap}.clinical-info{font-size:.85rem;margin:12px 0 15px}.clinical-menu>.secondary{width:100%;min-height:36px;padding:7px}.chap{padding:15px 17px}.chap-top{font-size:1.02rem;gap:9px}.chap>.meta{margin:6px 0}.vignette{padding:12px 14px;line-height:1.7}.written .primary{width:100%}.course.c3 .primary svg{display:none}.test .row{gap:9px}}
 @media(max-width:375px){.clinical-tabs a{font-size:.87rem}.scope{font-size:.85rem}.course.c3 h2{font-size:1rem}.course.c3 .meta{font-size:.78rem}.test .line>.row{gap:5px}.assess button{padding:8px}.chap .row button:not(.plain){padding-inline:11px}}
+.vignette{white-space:pre-wrap}
+.exam-paper{border-left:4px solid var(--main)}
+.exam-paper .meta{line-height:1.9}
+.assess select{flex:1;min-width:0;border:1px solid var(--border);border-radius:9px;padding:10px;font:inherit;color:var(--text);background:var(--panel)}
+@media(max-width:680px){.paper.exam-paper{display:block}.paper.exam-paper .row{margin-top:9px;justify-content:flex-end}.exam-paper .meta{font-size:.85rem;margin:4px 0}}

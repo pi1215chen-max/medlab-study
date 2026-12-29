@@ -67,7 +67,7 @@ for(const scope of Object.keys(sourceNames)){
  }).filter(s=>s.ids.length)
 }
 const caseGroups=cases.caseTitles.map((title,i)=>buildPractice('case-'+(i+1),'案例 '+(i+1)+' · '+title,cases.ids.slice(i*3,i*3+3),'course/3/cases'))
-const mapTitle=q=>q.model?'案例 '+q.caseNo+' · 第 '+q.sub+' 问':'第 '+(q.i+1)+' 题'
+const mapTitle=q=>q.caseNo?'案例 '+q.caseNo+' · 第 '+q.sub+' 问':'第 '+(q.i+1)+' 题'
 const clinicalRoute=s=>s?.route||(s===cases?'course/3/cases':'course/3/papers')
 function clinicalPage(c){
  const tab=location.hash.split('/')[2]||'new',asCases=tab==='cases',papers=tab==='papers'
@@ -110,12 +110,14 @@ function course(c){
  const hist=c.ci===4,stage=location.hash==='#course/4/stage'
  const chooser=hist?`<div class="line hist-menu"><div class="tabs"><a class="${stage?'':'selected'}" href="#course/4">章节练习</a><a class="${stage?'selected':''}" href="#course/4/stage">阶段性测验</a></div><small>每套满分 100 分</small></div>`:''
  return crumb(c.name)+`<section class="course panel c${c.ci}"><div class="row">${badge(c.ci)}<div><h2>${c.name}</h2><div class="meta">${c.sets.length} 套练习　共 ${c.ids.length} 道题</div></div></div>${btn(icon('mix')+'随机练习','random '+c.ci,'primary')}</section>`+
- chooser+c.sets.filter(s=>!hist||(s.id==='hist11')===stage).map(s=>{
+ chooser+(c.ci===5?[...c.sets].sort((a,b)=>Number(!!b.exam)-Number(!!a.exam)):c.sets).filter(s=>!hist||(s.id==='hist11')===stage).map(s=>{
  let count=Object.keys(db.sessions[s.id]?.answers||{}).length,total=s.ids.length
  const group=hist||src===s.source?'':`<h3 class="section">${h(s.source)}</h3>`;src=s.source
- const singles=s.questions.filter(q=>!q.multi).length
- const detail=s.questions[0].points?`${singles} 单选 · ${total-singles} 多选`:total+' 题'
- return group+`<div class="line panel paper"><div><strong>${h(s.title)}</strong><div class="meta">${detail}　已答 ${count} 题</div></div><div class="row">${count?btn('重练','reset '+s.id,'plain'):''}${btn(count===total?'查看结果':count?'继续练习':'开始练习','set '+s.id)}</div></div>`
+ const singles=s.questions.filter(q=>!q.multi&&!q.model).length
+ const multi=s.questions.filter(q=>q.multi).length
+ const written=s.questions.filter(q=>q.model&&!q.vignette).length
+ const detail=s.exam?`${total} 题 · 100 分<br>${singles} 单选 · ${multi} 多选 · ${written} 简答 · ${total-singles-multi-written} 材料分析`:s.questions[0].points?`${singles} 单选 · ${multi} 多选`:total+' 题'
+ return group+`<div class="line panel paper${s.exam?' exam-paper':''}"><div><strong>${h(s.title)}</strong><div class="meta">${detail}　已答 ${count} 题</div></div><div class="row">${count?btn('重练','reset '+s.id,'plain'):''}${btn(count===total?'查看结果':count?'继续练习':'开始练习','set '+s.id)}</div></div>`
  }).join('')
 }
 const active=()=>qs[session.ids[session.i]]
@@ -129,14 +131,19 @@ function optionOrder(q){
  if(!q.sequence||part===q.s.id)return abc.slice(0,q.o.length)
  return q.sequence
 }
-function clinicalAnswer(q,given,refs){
+function gradeBox(q,given){
+ if(given)return `<div role="status" class="feedback ${given==='+'?'yes':'no'}">自评 ${session.grades[q.id]} / ${q.points} 分${given==='+'?' · 已掌握':' · 已加入错题本'}</div>`
+ return `<p class="hint">对照参考答案自评，未满分的题目会加入错题本。</p>
+ <div class="row assess"><select id="grade" aria-label="自评分数"><option value="">选择分数</option>${Array.from({length:q.points+1},(_,i)=>`<option value="${q.points-i}">${q.points-i} 分</option>`).join('')}</select>${btn('确认自评','grade','primary')}</div>`
+}
+function writtenAnswer(q,given,refs){
  const response=session.notes?.[q.id]||''
  const revealed=given||session.shown?.[q.id]
- if(!revealed)return `<div class="written"><label for="response">我的作答<small>可先口答</small></label><textarea id="response" maxlength="1400" placeholder="写下答题要点，或直接查看参考答案。请勿填写真实患者信息。">${h(response)}</textarea>${btn('查看参考答案','reveal','primary')}</div>`
+ if(!revealed)return `<div class="written"><label for="response">我的作答<small>可先口答</small></label><textarea id="response" maxlength="1400" placeholder="写下答题要点，或直接查看参考答案。${q.caseNo?'请勿填写真实患者信息。':''}">${h(response)}</textarea>${btn('查看参考答案','reveal','primary')}</div>`
  return `<div class="case-key">${response?`<div class="my-note"><b>我的作答</b><p>${h(response)}</p></div>`:''}
  <section class="model"><strong>参考答案</strong><p>${h(q.model)}</p></section>
  <div class="why"><strong>${icon('bulb')}答案解析</strong><p>${h(q.e)}</p>${refs?`<details><summary>本题参考资料</summary>${refs}</details>`:''}</div>
- ${given?`<div role="status" class="feedback ${given==='+'?'yes':'no'}">自评 · ${given==='+'?'已掌握':'待复习，已加入错题本'}</div>`:`<p class="hint">对照要点自评，选择后记为已答。</p><div class="row assess">${btn('还需复习','assess -','secondary')}${btn('已掌握','assess +','primary')}</div>`}</div>`
+ ${q.points?gradeBox(q,given):given?`<div role="status" class="feedback ${given==='+'?'yes':'no'}">自评 · ${given==='+'?'已掌握':'待复习，已加入错题本'}</div>`:`<p class="hint">对照要点自评，选择后记为已答。</p><div class="row assess">${btn('还需复习','assess -','secondary')}${btn('已掌握','assess +','primary')}</div>`}</div>`
 }
 function quiz(){
  const {id,q,o,a,e,multi,s,img,i}=active(), given=session.answers[id],ok=given===a,ready=!!given
@@ -146,14 +153,14 @@ function quiz(){
  const route=paper?.ci===3?clinicalRoute(paper):'course/'+s.ci+(s.id==='hist11'?'/stage':'')
  const refs=(s.referenceGroups?.[item.refGroup]||s.refs)?.map(([title,url])=>/^https?:/.test(url)?`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(title)}</a>`:'').join('')
  const star=btn(icon('fav',19)+(fav?'已收藏':'收藏'),'star '+id,'plain star'+(fav?' gold':''))
- const feedback=self?clinicalAnswer(item,given,refs):ready?`<div class="feedback ${ok?'yes':'no'}" role="status">
+ const feedback=self?writtenAnswer(item,given,refs):ready?`<div class="feedback ${ok?'yes':'no'}" role="status">
  <div class="row">${icon(ok?'tick':'close')}<b>${ok?'回答正确':'回答错误'}</b><span>正确答案 <strong>${letter(a)}</strong></span>${ok?'':`<span>你的答案 ${letter(given)}</span>`}</div></div>
  <div class="why"><strong>${icon('bulb')}答案解析</strong><p>${h(e)}</p>${refs?`<details><summary>本套参考资料</summary>${refs}</details>`:''}</div>`:''
  const last=idx===n-1
  return crumb(session.title,session.back||route,session.back?(labels[session.back]||'课程题库'):c.name)+`<div class="layout">
- <article class="panel test"><div class="line"><div class="row"><b class="type">${self?'简答题':multi?'多选题':o.length===2&&o.includes('正确')?'判断题':'单选题'}</b><b>${idx+1} <small>/ ${n}</small></b>${paper&&(item.points||item.marks)?`<small>${item.points||item.marks} 分</small>`:''}</div>${star}</div>
+ <article class="panel test"><div class="line"><div class="row"><b class="type">${self?(s.exam&&item.vignette?'材料分析题':'简答题'):multi?'多选题':o.length===2&&o.includes('正确')?'判断题':'单选题'}</b><b>${idx+1} <small>/ ${n}</small></b>${paper&&(item.points||item.marks)?`<small>${item.points||item.marks} 分</small>`:''}</div>${star}</div>
  ${s.ci===3?`<div class="meta qsource">${chapters[item.ch]} · ${h(s.title)} · ${mapTitle(item)}${item.sequence&&s.id!==part?' · 选项已打乱':''}</div>`:session.back?`<div class="meta">${c.name} · ${h(s.title)} · 第 ${i+1} 题</div>`:''}
- ${item.vignette?`<div class="vignette"><b>病例资料</b>${h(item.vignette)}</div>`:''}
+ ${item.vignette?`<div class="vignette"><b>${s.exam?(item.n===35?'材料一':'材料二'):'病例资料'}</b>${h(item.vignette)}</div>`:''}
  <h2>${h(q)}</h2>${img?`<button class="picture" data-do="img" aria-label="放大题图"><img src="${img}" alt="心电图，点击放大"></button>`:''}
  ${multi&&!ready?'<p class="hint">选出所有符合题意的选项，再提交答案。</p>':''}
  <div class="options">${[...order].map((orig,j)=>{
@@ -167,8 +174,10 @@ function quiz(){
 function result(){
  const total=session.ids.length,right=session.ids.filter(id=>qs[id].a===session.answers[id]).length
  const paper=sets[part], scored=paper?.questions?.every(q=>q.points>0), written=session.ids.some(id=>qs[id].model)
- const points=scored?session.ids.reduce((a,id)=>a+(qs[id].a===session.answers[id]?qs[id].points:0),0):0
- return (paper?crumb(session.title,paper.ci===3?clinicalRoute(paper):'course/'+paper.ci+(part==='hist11'?'/stage':''),BANK[paper.ci].name):crumb(session.title))+`<section class="panel results"><h2>本次练习完成</h2><h1>${scored?points+' 分':rate(right,total)}</h1><p>${scored?'正确率 '+rate(right,total)+'　':''}${written?'通过':'答对'} ${right} 题　${written?'待复习':'答错'} ${total-right} 题</p>${written?'<p class="hint">简答题按自评结果计入统计。</p>':''}<div class="row">${total!==right?btn('重练错题','mistakes','primary'):''}${btn('再练一次','again')}${btn('返回题库','home')}</div>${answerGrid()}</section>`
+ const points=scored?session.ids.reduce((a,id)=>a+(session.grades?.[id]??(qs[id].a===session.answers[id]?qs[id].points:0)),0):0
+ const selfPoints=Object.values(session.grades||{}).reduce((a,b)=>a+b,0)
+ const summary=paper?.exam?`<p>选择题 ${points-selfPoints} / 40 分　主观题自评 ${selfPoints} / 60 分</p><p class="hint">共 ${total} 题，${total-right} 题未得满分。总分包含自评分数。</p>`:''
+ return (paper?crumb(session.title,paper.ci===3?clinicalRoute(paper):'course/'+paper.ci+(part==='hist11'?'/stage':''),BANK[paper.ci].name):crumb(session.title))+`<section class="panel results"><h2>本次练习完成</h2><h1>${scored?points+' 分':rate(right,total)}</h1>${summary||`<p>${scored?'正确率 '+rate(right,total)+'　':''}${written?'通过':'答对'} ${right} 题　${written?'待复习':'答错'} ${total-right} 题</p>${written?'<p class="hint">主观题按自评结果计入统计。</p>':''}`}<div class="row">${total!==right?btn('重练错题','mistakes','primary'):''}${btn('再练一次','again')}${btn('返回题库','home')}</div>${answerGrid()}</section>`
 }
 function matches(list){
  return list.map(id=>{
@@ -253,7 +262,7 @@ function act(cmd){
  case 'resume':openRun(unfinished());break
  case 'open':openRun(v);break
  case 'set':if(db.sessions[v])openRun(v);else start(v,s.title,s.ids);break
- case 'reset':show(`<h3>重新练习这套题？</h3><p>本套答题卡和本轮简答笔记会重置。已收藏的题目和历史作答统计会保留。</p><div class="row">${btn('取消','close')}${btn('重新练习','restart '+v,'primary')}</div>`);break
+ case 'reset':show(`<h3>重新练习这套题？</h3><p>本套答题卡和本轮作答笔记会重置。已收藏的题目和历史作答统计会保留。</p><div class="row">${btn('取消','close')}${btn('重新练习','restart '+v,'primary')}</div>`);break
  case 'restart':start(v,s.title,s.ids);break
  case 'again':start(part,session.title,session.ids,session.back);break
  case 'mistakes':start('fix','重练错题',session.ids.filter(id=>qs[id].a!==session.answers[id]),'wrong');break
@@ -278,9 +287,17 @@ function act(cmd){
   if(!q.model||session.answers[q.id])return
   ;(session.shown??={})[q.id]=true
   save();app.innerHTML=quiz();$('.model').scrollIntoView({block:'nearest'});break}
+ case 'grade':{
+  const q=active(),field=$('#grade')
+  if(!q.model||!q.points||!session.shown?.[q.id]||session.answers[q.id]||!field)return
+  if(field.value===''){toast('请先选择自评分数');field.focus();return}
+  const score=Number(field.value)
+  if(!Number.isInteger(score)||score<0||score>q.points)return
+  ;(session.grades??={})[q.id]=score
+  pick=score===q.points?'+':'-';submit();break}
  case 'assess':{
   const q=active()
-  if(!q.model||!session.shown?.[q.id]||session.answers[q.id]||!['+','-'].includes(v))return
+  if(!q.model||q.points||!session.shown?.[q.id]||session.answers[q.id]||!['+','-'].includes(v))return
   pick=v;submit();break}
  case 'opt':{
   const q=active()
@@ -308,7 +325,7 @@ document.addEventListener('input',e=>{
  ;(session.notes??={})[active().id]=e.target.value;save()
 })
 document.addEventListener('keydown',e=>{
- if(e.target.tagName==='TEXTAREA')return
+ if(['TEXTAREA','SELECT'].includes(e.target.tagName))return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();act('search');return}
  if(pop.open||e.ctrlKey||e.metaKey||e.altKey||page!=='quiz'||e.repeat)return
  if(/^[a-h]$/i.test(e.key))act('opt '+e.key.toUpperCase())
