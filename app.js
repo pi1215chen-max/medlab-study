@@ -20,6 +20,7 @@ const art={
  c2:'M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 12h8m-8 5h6',
  c4:'M2 8 12 3l10 5v1H2zM5 12v6m4.7-6v6m4.6-6v6m4.7-6v6M3 18h18M2 21h20',
  c5:'M3 4q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 5v15M6 8l3 .5M6 12l3 .5M15 8.5l3-.5M15 12.5l3-.5',
+ c6:'M12 2c-2.8 4.1-7 8.2-7 12.4a7 7 0 0 0 14 0C19 10.2 14.8 6.1 12 2Zm-3.5 12.5A3.6 3.6 0 0 0 12 18',
  c3:'M12 21C-5 11 4-2 12 6c8-8 17 5 0 15ZM3 12h5l2-3 3 6 2-3h6'
 }
 const icon=(k,n=20)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${art[k]}"/></svg>`
@@ -49,7 +50,7 @@ function top(){
  $('#bar').innerHTML=`<a class="brand" href="#home"><i>${icon('logo',25)}</i>检验习题室</a><nav>${Object.entries(labels).map(([k,n])=>`<a class="${(labels[page]?page:'home')===k?'active':''}" href="#${k}">${icon(k,19)}${n}</a>`).join('')}</nav><div class="tools">${btn(icon('search',18)+'<span>搜索题目</span><kbd>Ctrl K</kbd>','search','search','aria-label="搜索题目"')}${btn(icon(db.dark?'sun':'moon',21),'theme','plain','aria-label="切换明暗模式"')}</div>`
 }
 function unfinished(){return Object.entries(db.sessions).filter(([id,s])=>s.ids.every(k=>qs[k])&&Object.keys(s.answers).length<s.ids.length).sort((a,b)=>b[1].time-a[1].time)[0]?.[0]}
-const courseGroup=ci=>ci>=4?3:ci===3?2:1
+const courseGroup=ci=>BANK[ci]?.group??(ci>=4?3:ci===3?2:1)
 const categories=['全部','专业课','基础课','公共课']
 const groupTabs=(action,value)=>`<div class="tabs">${categories.map((t,i)=>btn(t,action+' '+i,i===value?'selected':'','aria-pressed="'+(i===value)+'"')).join('')}</div>`
 const clinical=BANK[3], chapters=clinical.chapters, byChapter={}, cases=sets.case136
@@ -92,15 +93,35 @@ function clinicalPage(c){
    <div class="line"><span class="meta">已答 ${answered} / ${n}</span><div class="row">${answered?btn('重练','reset '+s.id,'plain'):''}${btn(answered===n?'查看结果':answered?'继续练习':'开始练习','set '+s.id,answered?'secondary':'primary')}</div></div>${track(answered,n)}</section>`
  }).join('')}</div><p class="hint">选择题自动判分，简答题由你对照参考要点自评。各练习分别记录进度，错题和收藏按原题汇总。内容仅供课程复习。</p>`
 }
+// Sections reuse the original IDs for search, favorites and mistakes.
+const sectionRuns={}
+const maxPoints=s=>s.questions.reduce((sum,q)=>sum+q.points,0)
+for(const c of BANK)for(const paper of c.sets){
+ if(!paper.sections)continue
+ sectionRuns[paper.id]=Object.entries(paper.sections).map(([kind,name])=>{
+  const id=paper.id+'-'+kind
+  const list=paper.ids.filter(k=>qs[k].kind===kind)
+  return sets[id]={id,ids:list,ci:c.ci,kind,name,virtual:true,title:paper.title+' · '+kind+' '+name,questions:list.map(k=>qs[k])}
+ })
+}
+function sectionList(paper){
+ return `<h3 class="section">按题型练习</h3><div class="clinical-list">${sectionRuns[paper.id].map(s=>{
+  const count=Object.keys(db.sessions[s.id]?.answers||{}).length,n=s.ids.length
+  const first=s.questions[0],last=s.questions[n-1]
+  return `<section class="panel chap"><div class="chap-top"><span class="chap-num">${h(s.kind)}</span><strong>${h(s.name)}</strong></div>
+  <div class="meta">第 ${first.n}–${last.n} 题 · 每题 ${first.points} 分 · 共 ${maxPoints(s)} 分</div>
+  <div class="line"><span class="meta">已答 ${count} / ${n}</span><div class="row">${count?btn('重练','reset '+s.id,'plain'):''}${btn(count===n?'查看结果':count?'继续练习':'开始练习','set '+s.id,count?'secondary':'primary')}</div></div>${track(count,n)}</section>`
+ }).join('')}</div><p class="hint">整卷和分题型练习分别保存进度，共用错题本和收藏。答案按教材和检验标准整理，部分题目补充了判定条件，仅供复习。</p>`
+}
 function home(){
  const resume=unfinished()
  return `<section class="hero"><img class="art" alt="" src="hero.svg"><div><h1>我的题库</h1>
  <p><b>${BANK.length}</b> 门课程<i></i><b>${BANK.reduce((n,c)=>n+c.sets.length,0)}</b> 套练习<i></i><b>${ids.length}</b> 道题目</p><div class="row">${resume?btn(icon('go',17)+'继续练习','resume','primary'):''}${btn(icon('mix',19)+'随机练习','random all',resume?'secondary':'primary')}</div></div></section>
  <div class="line section"><h2>课程模块</h2>${groupTabs('filter',filter)}</div>
- <div class="cards">${BANK.map(({name,ci,sets,ids})=>{
+ <div class="cards">${BANK.slice().sort((a,b)=>courseGroup(a.ci)-courseGroup(b.ci)).map(({name,ci,sets,ids})=>{
  if(filter&&filter!==courseGroup(ci))return ''
  const n=done(ids)
- return `<a href="#course/${ci}" class="card panel c${ci}"><div class="row">${badge(ci)}<div><h3>${name}</h3><div class="meta">${ci===3?Object.keys(chapters).length+' 个章节':ci===4?'10 章 · 1 套测验':sets.length+' 套练习'} <span>·</span> ${ids.length} 道题</div></div><span class="tag">${categories[courseGroup(ci)]}</span></div>
+ return `<a href="#course/${ci}" class="card panel c${ci}"><div class="row">${badge(ci)}<div><h3>${name}</h3><div class="meta">${ci===3?Object.keys(chapters).length+' 个章节':ci===4?'10 章 · 1 套测验':sets[0]?.sections?'期中卷 · 6 种题型':sets.length+' 套练习'} <span>·</span> ${ids.length} 道题</div></div><span class="tag">${categories[courseGroup(ci)]}</span></div>
  <div class="line prog"><span>已完成 ${n} / ${ids.length}</span><strong>${rate(n,ids.length)}</strong></div>${track(n,ids.length)}</a>`
  }).join('')}</div>`
 }
@@ -116,8 +137,8 @@ function course(c){
  const singles=s.questions.filter(q=>!q.multi&&!q.model).length
  const multi=s.questions.filter(q=>q.multi).length
  const written=s.questions.filter(q=>q.model&&!q.vignette).length
- const detail=s.exam?`${total} 题 · 100 分<br>${singles} 单选 · ${multi} 多选 · ${written} 简答 · ${total-singles-multi-written} 材料分析`:s.questions[0].points?`${singles} 单选 · ${multi} 多选`:total+' 题'
- return group+`<div class="line panel paper${s.exam?' exam-paper':''}"><div><strong>${h(s.title)}</strong><div class="meta">${detail}　已答 ${count} 题</div></div><div class="row">${count?btn('重练','reset '+s.id,'plain'):''}${btn(count===total?'查看结果':count?'继续练习':'开始练习','set '+s.id)}</div></div>`
+ const detail=s.sections?`${total} 题 · ${maxPoints(s)} 分 · 原卷 ${s.minutes} 分钟<br>${singles} 单选 · ${multi} 多选`:s.exam?`${total} 题 · 100 分<br>${singles} 单选 · ${multi} 多选 · ${written} 简答 · ${total-singles-multi-written} 材料分析`:s.questions[0].points?`${singles} 单选 · ${multi} 多选`:total+' 题'
+ return group+`<div class="line panel paper${s.exam||s.sections?' exam-paper':''}"><div><strong>${h(s.title)}</strong><div class="meta">${detail}　已答 ${count} 题</div></div><div class="row">${count?btn('重练','reset '+s.id,'plain'):''}${btn(count===total?'查看结果':count?'继续练习':s.sections?'整卷练习':'开始练习','set '+s.id,s.sections?'primary':'secondary')}</div></div>`+(s.sections?sectionList(s):'')
  }).join('')
 }
 const active=()=>qs[session.ids[session.i]]
@@ -151,16 +172,16 @@ function quiz(){
  const item=active(),order=optionOrder(item),paper=sets[part],self=!!item.model
  const letter=answer=>[...answer].map(k=>abc[order.indexOf(k)]).sort().join('')
  const route=paper?.ci===3?clinicalRoute(paper):'course/'+s.ci+(s.id==='hist11'?'/stage':'')
- const refs=(s.referenceGroups?.[item.refGroup]||s.refs)?.map(([title,url])=>/^https?:/.test(url)?`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(title)}</a>`:'').join('')
+ const refs=(item.refs||s.referenceGroups?.[item.refGroup]||s.refs)?.map(([title,url])=>/^https?:/.test(url)?`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(title)}</a>`:'').join('')
  const star=btn(icon('fav',19)+(fav?'已收藏':'收藏'),'star '+id,'plain star'+(fav?' gold':''))
  const feedback=self?writtenAnswer(item,given,refs):ready?`<div class="feedback ${ok?'yes':'no'}" role="status">
  <div class="row">${icon(ok?'tick':'close')}<b>${ok?'回答正确':'回答错误'}</b><span>正确答案 <strong>${letter(a)}</strong></span>${ok?'':`<span>你的答案 ${letter(given)}</span>`}</div></div>
- <div class="why"><strong>${icon('bulb')}答案解析</strong><p>${h(e)}</p>${refs?`<details><summary>本套参考资料</summary>${refs}</details>`:''}</div>`:''
+ <div class="why"><strong>${icon('bulb')}答案解析</strong><p>${h(e)}</p>${refs?`<details><summary>${item.refs?'本题参考资料':'本套参考资料'}</summary>${refs}</details>`:''}</div>`:''
  const last=idx===n-1
  return crumb(session.title,session.back||route,session.back?(labels[session.back]||'课程题库'):c.name)+`<div class="layout">
  <article class="panel test"><div class="line"><div class="row"><b class="type">${self?(s.exam&&item.vignette?'材料分析题':'简答题'):multi?'多选题':o.length===2&&o.includes('正确')?'判断题':'单选题'}</b><b>${idx+1} <small>/ ${n}</small></b>${paper&&(item.points||item.marks)?`<small>${item.points||item.marks} 分</small>`:''}</div>${star}</div>
- ${s.ci===3?`<div class="meta qsource">${chapters[item.ch]} · ${h(s.title)} · ${mapTitle(item)}${item.sequence&&s.id!==part?' · 选项已打乱':''}</div>`:session.back?`<div class="meta">${c.name} · ${h(s.title)} · 第 ${i+1} 题</div>`:''}
- ${item.vignette?`<div class="vignette"><b>${s.exam?(item.n===35?'材料一':'材料二'):'病例资料'}</b>${h(item.vignette)}</div>`:''}
+ ${s.sections?`<div class="meta qsource">${h(item.kind)} 型题 · 原卷第 ${item.n} 题${item.kind==='B1'?' · '+h(item.shared):''}</div>`:s.ci===3?`<div class="meta qsource">${chapters[item.ch]} · ${h(s.title)} · ${mapTitle(item)}${item.sequence&&s.id!==part?' · 选项已打乱':''}</div>`:session.back?`<div class="meta">${c.name} · ${h(s.title)} · 第 ${i+1} 题</div>`:''}
+ ${item.vignette?`<div class="vignette"><b>${s.exam?(item.n===35?'材料一':'材料二'):item.shared?h(item.shared):'病例资料'}</b>${h(item.vignette)}</div>`:''}
  <h2>${h(q)}</h2>${img?`<button class="picture" data-do="img" aria-label="放大题图"><img src="${img}" alt="心电图，点击放大"></button>`:''}
  ${multi&&!ready?'<p class="hint">选出所有符合题意的选项，再提交答案。</p>':''}
  <div class="options">${[...order].map((orig,j)=>{
@@ -177,7 +198,7 @@ function result(){
  const points=scored?session.ids.reduce((a,id)=>a+(session.grades?.[id]??(qs[id].a===session.answers[id]?qs[id].points:0)),0):0
  const selfPoints=Object.values(session.grades||{}).reduce((a,b)=>a+b,0)
  const summary=paper?.exam?`<p>选择题 ${points-selfPoints} / 40 分　主观题自评 ${selfPoints} / 60 分</p><p class="hint">共 ${total} 题，${total-right} 题未得满分。总分包含自评分数。</p>`:''
- return (paper?crumb(session.title,paper.ci===3?clinicalRoute(paper):'course/'+paper.ci+(part==='hist11'?'/stage':''),BANK[paper.ci].name):crumb(session.title))+`<section class="panel results"><h2>本次练习完成</h2><h1>${scored?points+' 分':rate(right,total)}</h1>${summary||`<p>${scored?'正确率 '+rate(right,total)+'　':''}${written?'通过':'答对'} ${right} 题　${written?'待复习':'答错'} ${total-right} 题</p>${written?'<p class="hint">主观题按自评结果计入统计。</p>':''}`}<div class="row">${total!==right?btn('重练错题','mistakes','primary'):''}${btn('再练一次','again')}${btn('返回题库','home')}</div>${answerGrid()}</section>`
+ return (paper?crumb(session.title,paper.ci===3?clinicalRoute(paper):'course/'+paper.ci+(part==='hist11'?'/stage':''),BANK[paper.ci].name):crumb(session.title))+`<section class="panel results"><h2>本次练习完成</h2><h1>${scored?points+(paper.sections||paper.kind?' / '+maxPoints(paper):'')+' 分':rate(right,total)}</h1>${summary||`<p>${scored?'正确率 '+rate(right,total)+'　':''}${written?'通过':'答对'} ${right} 题　${written?'待复习':'答错'} ${total-right} 题</p>${written?'<p class="hint">主观题按自评结果计入统计。</p>':''}`}<div class="row">${total!==right?btn('重练错题','mistakes','primary'):''}${btn('再练一次','again')}${btn('返回题库','home')}</div>${answerGrid()}</section>`
 }
 function matches(list){
  return list.map(id=>{
@@ -310,7 +331,7 @@ function act(cmd){
   show(`<h3>搜索题目</h3><input type="search" placeholder="输入题干、选项或专题关键词" aria-label="搜索题目"><div id="hits"></div>`)
   pop.querySelector('input').focus()
   pop.querySelector('input').oninput=e=>{
-   const term=e.target.value.toLowerCase().trim(), found=term?ids.filter(id=>[qs[id].q,qs[id].vignette,chapters[qs[id].ch],...qs[id].o,qs[id].s.title,BANK[qs[id].s.ci].name,BANK[qs[id].s.ci].alias].join(' ').toLowerCase().includes(term)):[]
+   const term=e.target.value.toLowerCase().trim(), found=term?ids.filter(id=>[qs[id].q,qs[id].vignette,qs[id].kind,qs[id].s.sections?.[qs[id].kind],chapters[qs[id].ch],...qs[id].o,qs[id].s.title,BANK[qs[id].s.ci].name,BANK[qs[id].s.ci].alias].join(' ').toLowerCase().includes(term)):[]
    $('#hits').innerHTML=term?`<p>找到 ${found.length} 道题</p>${matches(found)}`:''
   }
  }
